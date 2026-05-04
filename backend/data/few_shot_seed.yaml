@@ -1,0 +1,95 @@
+- question: top 5 selling artists
+  sql: |
+    SELECT ar.Name AS Artist, SUM(il.Quantity) AS UnitsSold
+    FROM Artist ar
+    JOIN Album al ON al.ArtistId = ar.ArtistId
+    JOIN Track t ON t.AlbumId = al.AlbumId
+    JOIN InvoiceLine il ON il.TrackId = t.TrackId
+    GROUP BY ar.ArtistId, ar.Name
+    ORDER BY UnitsSold DESC
+    LIMIT 5
+
+- question: how many invoices were issued in 2010
+  sql: |
+    SELECT COUNT(*) AS InvoiceCount
+    FROM Invoice
+    WHERE InvoiceDate >= '2010-01-01' AND InvoiceDate < '2011-01-01'
+
+- question: total revenue by country
+  sql: |
+    SELECT BillingCountry AS Country, SUM(Total) AS Revenue
+    FROM Invoice
+    GROUP BY BillingCountry
+    ORDER BY Revenue DESC
+
+- question: top 10 customers by spending
+  sql: |
+    SELECT c.FirstName || ' ' || c.LastName AS Customer,
+           c.Country AS Country,
+           SUM(i.Total) AS TotalSpent
+    FROM Customer c
+    JOIN Invoice i ON i.CustomerId = c.CustomerId
+    GROUP BY c.CustomerId
+    ORDER BY TotalSpent DESC
+    LIMIT 10
+
+- question: which genre has the most tracks
+  sql: |
+    SELECT g.Name AS Genre, COUNT(t.TrackId) AS TrackCount
+    FROM Genre g
+    JOIN Track t ON t.GenreId = g.GenreId
+    GROUP BY g.GenreId
+    ORDER BY TrackCount DESC
+
+- question: list all albums by Iron Maiden
+  sql: |
+    SELECT al.Title AS Album
+    FROM Album al
+    JOIN Artist ar ON ar.ArtistId = al.ArtistId
+    WHERE ar.Name = 'Iron Maiden'
+    ORDER BY al.Title
+
+- question: average invoice total
+  sql: |
+    SELECT AVG(Total) AS AverageInvoiceTotal FROM Invoice
+
+- question: sales rep with the most customers
+  sql: |
+    SELECT e.FirstName || ' ' || e.LastName AS SalesRep,
+           COUNT(c.CustomerId) AS CustomerCount
+    FROM Employee e
+    JOIN Customer c ON c.SupportRepId = e.EmployeeId
+    GROUP BY e.EmployeeId
+    ORDER BY CustomerCount DESC
+    LIMIT 1
+
+- question: tracks longer than 10 minutes
+  sql: |
+    SELECT Name AS Track, ROUND(Milliseconds / 60000.0, 2) AS DurationMinutes
+    FROM Track
+    WHERE Milliseconds > 600000
+    ORDER BY Milliseconds DESC
+
+- question: revenue per genre
+  sql: |
+    SELECT g.Name AS Genre, ROUND(SUM(il.UnitPrice * il.Quantity), 2) AS Revenue
+    FROM Genre g
+    JOIN Track t ON t.GenreId = g.GenreId
+    JOIN InvoiceLine il ON il.TrackId = t.TrackId
+    GROUP BY g.GenreId
+    ORDER BY Revenue DESC
+
+- question: monthly invoice count for 2011
+  sql: |
+    SELECT strftime('%Y-%m', InvoiceDate) AS Month, COUNT(*) AS InvoiceCount
+    FROM Invoice
+    WHERE InvoiceDate >= '2011-01-01' AND InvoiceDate < '2012-01-01'
+    GROUP BY Month
+    ORDER BY Month
+
+- question: customers who never purchased anything
+  sql: |
+    SELECT c.FirstName || ' ' || c.LastName AS Customer, c.Country
+    FROM Customer c
+    LEFT JOIN Invoice i ON i.CustomerId = c.CustomerId
+    WHERE i.InvoiceId IS NULL
